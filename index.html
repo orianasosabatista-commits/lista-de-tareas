@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista de Tareas</title>
+  <style>
+    body {
+      background-color: rgb(148, 196, 109);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    #caja {
+      background: rgba(0,0,0,0.6);
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      width: 300px;
+    }
+    input, button {
+      margin: 5px;
+      padding: 8px;
+      border-radius: 5px;
+      border: none;
+    }
+    input[type="text"], input[type="password"] {
+      width: 90%;
+    }
+    button {
+      background: #5ce46e;
+      color: rgb(13, 56, 0);
+      cursor: pointer;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: rgba(255,255,255,0.1);
+      margin: 5px 0;
+      padding: 5px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    li.completed span {
+      text-decoration: line-through;
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+  <div id="caja">
+    <div id="login">
+      <h2>Iniciar sesión / Registrarse</h2>
+      <input type="text" id="usuario" placeholder="Usuario"><br>
+      <input type="password" id="password" placeholder="Contraseña"><br>
+      <button onclick="registrar()">Registrar</button>
+      <button onclick="login()">Entrar</button>
+      <p id="mensaje"></p>
+    </div>
+
+    <div id="todo" style="display:none;">
+      <h2>Hola, <span id="nombre"></span></h2>
+      <input type="text" id="tarea" placeholder="Nueva tarea">
+      <button onclick="agregar()">Agregar</button>
+      <ul id="lista"></ul>
+      <button onclick="cerrar()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <script>
+    function registrar() {
+      const u = usuario.value.trim(), p = password.value.trim();
+      if (!u || !p) return mensaje.textContent = "Completa los campos.";
+      if (localStorage.getItem(u)) mensaje.textContent = "Usuario ya existe.";
+      else {
+        localStorage.setItem(u, p);
+        mensaje.textContent = "Usuario registrado.";
+      }
+    }
+
+    function login() {
+      const u = usuario.value.trim(), p = password.value.trim();
+      if (localStorage.getItem(u) === p) {
+        localStorage.setItem("activo", u);
+        mostrarTodo();
+      } else mensaje.textContent = "Datos incorrectos.";
+    }
+
+    function mostrarTodo() {
+      loginDiv.style.display = "none";
+      todo.style.display = "block";
+      nombre.textContent = localStorage.getItem("activo");
+      cargar();
+    }
+
+    function cerrar() {
+      localStorage.removeItem("activo");
+      todo.style.display = "none";
+      loginDiv.style.display = "block";
+      lista.innerHTML = "";
+    }
+
+    function agregar() {
+      const texto = tarea.value.trim();
+      if (!texto) return;
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      span.textContent = texto;
+      const del = document.createElement("button");
+      del.textContent = "X";
+      del.onclick = () => { li.remove(); guardar(); };
+      li.onclick = () => { li.classList.toggle("completed"); guardar(); };
+      li.append(span, del);
+      lista.appendChild(li);
+      guardar();
+      tarea.value = "";
+    }
+
+    function guardar() {
+      const usuario = localStorage.getItem("activo");
+      const tareas = [...lista.querySelectorAll("li")].map(li => ({
+        texto: li.querySelector("span").textContent,
+        done: li.classList.contains("completed")
+      }));
+      localStorage.setItem("tareas_" + usuario, JSON.stringify(tareas));
+    }
+
+    function cargar() {
+      const usuario = localStorage.getItem("activo");
+      const tareas = JSON.parse(localStorage.getItem("tareas_" + usuario) || "[]");
+      lista.innerHTML = "";
+      tareas.forEach(t => {
+        const li = document.createElement("li");
+        if (t.done) li.classList.add("completed");
+        const span = document.createElement("span");
+        span.textContent = t.texto;
+        const del = document.createElement("button");
+        del.textContent = "X";
+        del.onclick = () => { li.remove(); guardar(); };
+        li.onclick = () => { li.classList.toggle("completed"); guardar(); };
+        li.append(span, del);
+        lista.appendChild(li);
+      });
+    }
+
+    const usuario = document.getElementById("usuario"),
+          password = document.getElementById("password"),
+          mensaje = document.getElementById("mensaje"),
+          loginDiv = document.getElementById("login"),
+          todo = document.getElementById("todo"),
+          nombre = document.getElementById("nombre"),
+          tarea = document.getElementById("tarea"),
+          lista = document.getElementById("lista");
+
+    if (localStorage.getItem("activo")) mostrarTodo();
+  </script>
+</body>
+</html>
